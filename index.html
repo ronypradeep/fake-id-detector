@@ -1,0 +1,262 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Fake ID Detector</title>
+<style>
+  * { box-sizing: border-box; font-family: -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { margin: 0; background: #0f1115; color: #e6e8eb; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  .sub { color: #8a93a0; font-size: 13px; margin-bottom: 20px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 18px; }
+  .tab { padding: 8px 16px; border-radius: 6px; background: #1b1f26; cursor: pointer; font-size: 14px; }
+  .tab.active { background: #2a5cff; color: #fff; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card { background: #171b22; border-radius: 10px; padding: 18px; margin-bottom: 16px; }
+  .drop { border: 2px dashed #2a3140; border-radius: 10px; padding: 40px; text-align: center; cursor: pointer; }
+  .drop:hover { border-color: #2a5cff; }
+  input[type=file] { display: none; }
+  button { background: #2a5cff; color: #fff; border: 0; padding: 9px 16px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+  button.ghost { background: #232833; color: #cbd3dd; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .verdict { font-size: 28px; font-weight: 700; padding: 8px 16px; border-radius: 8px; display: inline-block; margin-bottom: 12px; }
+  .GENUINE { background: #0d3b1e; color: #4ade80; }
+  .SUSPICIOUS { background: #4a3410; color: #fbbf24; }
+  .FAKE { background: #4a1313; color: #f87171; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  img { max-width: 100%; border-radius: 8px; }
+  .reason { padding: 6px 10px; background: #1e242e; border-left: 3px solid #2a5cff; border-radius: 4px; margin-bottom: 6px; font-size: 13px; }
+  .score-row { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; border-bottom: 1px solid #232833; }
+  label { font-size: 12px; color: #8a93a0; display: block; margin-top: 12px; }
+  input[type=text], input[type=number], textarea {
+    width: 100%; background: #0f1115; border: 1px solid #2a3140; color: #e6e8eb;
+    border-radius: 6px; padding: 8px; font-size: 13px; margin-top: 4px;
+  }
+  textarea { min-height: 60px; resize: vertical; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .hint { font-size: 11px; color: #6b7280; margin-top: 2px; }
+  .score-bar { height: 8px; background: #232833; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+  .score-bar > div { height: 100%; background: #2a5cff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Fake ID Card Detector</h1>
+  <div class="sub">Forensic analysis + admin rules. Upload an ID to get a verdict with reasons.</div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('scan', this)">Scan ID</div>
+    <div class="tab" onclick="showTab('admin', this)">Admin Rules</div>
+  </div>
+
+  <!-- ============ SCAN PANEL ============ -->
+  <div id="scan" class="panel active">
+    <div class="card">
+      <div class="drop" onclick="document.getElementById('f').click()">
+        <div>Click to upload an ID image</div>
+        <div class="hint">JPG or PNG</div>
+      </div>
+      <input type="file" id="f" accept="image/*" onchange="onPick(event)">
+      <div id="preview" style="margin-top:14px"></div>
+    </div>
+    <div id="result"></div>
+  </div>
+
+  <!-- ============ ADMIN PANEL ============ -->
+  <div id="admin" class="panel">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <b>Rules (empty = use defaults)</b>
+        <div>
+          <button class="ghost" onclick="loadRules()">Reload</button>
+          <button class="ghost" onclick="resetRules()">Reset to defaults</button>
+          <button onclick="saveRules()">Save rules</button>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div>
+          <label>Fake threshold (0-1)</label>
+          <input type="number" id="t_fake" step="0.05" min="0" max="1">
+          <div class="hint">score >= this => FAKE</div>
+        </div>
+        <div>
+          <label>Suspicious threshold (0-1)</label>
+          <input type="number" id="t_susp" step="0.05" min="0" max="1">
+          <div class="hint">score >= this => SUSPICIOUS</div>
+        </div>
+      </div>
+
+      <label>Banned keywords (comma separated)</label>
+      <input type="text" id="banned_kw" placeholder="sample, specimen, demo, template">
+      <div class="hint">If any appears in OCR text -> forced FAKE (unless toggle off below)</div>
+
+      <label>Required keywords (comma separated)</label>
+      <input type="text" id="req_kw" placeholder="NAME, ID, DOB">
+      <div class="hint">If any is missing from OCR text -> adds suspicious score</div>
+
+      <div class="grid2">
+        <div>
+          <label>Required ID regex</label>
+          <input type="text" id="req_id" placeholder="^[A-Z]{2}\\d{8}$">
+          <div class="hint">ID text must match this pattern</div>
+        </div>
+        <div>
+          <label>Banned ID regex</label>
+          <input type="text" id="ban_id" placeholder="000000|123456">
+          <div class="hint">If ID matches -> forced FAKE</div>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div>
+          <label>Min OCR confidence (0-1)</label>
+          <input type="number" id="min_conf" step="0.05" min="0" max="1">
+        </div>
+        <div>
+          <label>Force fake on banned keyword?</label>
+          <input type="text" id="force_kw" placeholder="true / false">
+          <div class="hint">"true" or "false"</div>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div>
+          <label>Force fake on banned ID?</label>
+          <input type="text" id="force_id" placeholder="true / false">
+        </div>
+        <div></div>
+      </div>
+
+      <label>Weights (JSON, leave empty to use defaults)</label>
+      <textarea id="weights" placeholder='{"ela":0.25,"noise":0.2,"sharp":0.15,"edge":0.1,"text":0.2,"field":0.1}'></textarea>
+      <div class="hint">Weights are normalized automatically. Keys: ela, noise, sharp, edge, text, field</div>
+
+      <div id="admin_msg" style="margin-top:12px;font-size:13px;color:#8a93a0"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+function showTab(name, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(name).classList.add('active');
+  el.classList.add('active');
+  if (name === 'admin') loadRules();
+}
+
+function onPick(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  document.getElementById('preview').innerHTML =
+    `<img src="${URL.createObjectURL(file)}" style="max-height:220px"><div class="hint">analyzing...</div>`;
+  upload(file);
+}
+
+async function upload(file) {
+  const fd = new FormData();
+  fd.append('file', file);
+  document.getElementById('result').innerHTML = '<div class="card">Analyzing...</div>';
+  try {
+    const r = await fetch('/api/analyze', { method: 'POST', body: fd });
+    const data = await r.json();
+    if (data.error) {
+      document.getElementById('result').innerHTML = `<div class="card" style="color:#f87171">${data.error}</div>`;
+      return;
+    }
+    renderResult(data);
+  } catch (err) {
+    document.getElementById('result').innerHTML = `<div class="card" style="color:#f87171">request failed: ${err}</div>`;
+  }
+}
+
+function renderResult(d) {
+  const pct = Math.round(d.fake_probability * 100);
+  let html = `<div class="card">
+    <div class="verdict ${d.verdict}">${d.verdict}</div>
+    <div style="font-size:14px;color:#8a93a0">fake probability: <b style="color:#e6e8eb">${pct}%</b>
+    ${d.forced_fake ? ' &nbsp;<span style="color:#f87171">(forced FAKE by admin rule)</span>' : ''}</div>
+    <div class="score-bar" style="margin:10px 0 16px"><div style="width:${pct}%;background:${d.verdict==='FAKE'?'#f87171':d.verdict==='SUSPICIOUS'?'#fbbf24':'#4ade80'}"></div></div>
+    <div class="row">
+      <div>
+        <b style="font-size:13px">Reasons</b>
+        <div style="margin-top:8px">`;
+  d.reasons.forEach(r => html += `<div class="reason">${r}</div>`);
+  html += `</div></div>
+      <div>
+        <b style="font-size:13px">Signal scores</b>
+        <div style="margin-top:8px">`;
+  Object.entries(d.component_scores).forEach(([k, v]) => {
+    html += `<div class="score-row"><span>${k}</span><span>${v}</span></div>`;
+  });
+  html += `</div></div></div></div>`;
+
+  html += `<div class="card"><div class="row">
+    <div><b style="font-size:13px">Annotated</b><br><img src="${d.images.original}"></div>
+    <div><b style="font-size:13px">ELA heatmap</b><br><img src="${d.images.ela}"></div>
+  </div></div>`;
+
+  html += `<div class="card"><b style="font-size:13px">OCR text</b>
+    <div class="hint" style="margin-top:8px">${(d.ocr_text || []).join(" · ") || "(no text detected)"}</div></div>`;
+
+  document.getElementById('result').innerHTML = html;
+}
+
+async function loadRules() {
+  const r = await fetch('/api/rules');
+  const d = await r.json();
+  document.getElementById('t_fake').value = d.threshold_fake;
+  document.getElementById('t_susp').value = d.threshold_suspicious;
+  document.getElementById('banned_kw').value = (d.banned_keywords || []).join(", ");
+  document.getElementById('req_kw').value = (d.required_keywords || []).join(", ");
+  document.getElementById('req_id').value = d.required_id_regex || "";
+  document.getElementById('ban_id').value = d.banned_id_regex || "";
+  document.getElementById('min_conf').value = d.min_ocr_confidence;
+  document.getElementById('force_kw').value = d.force_fake_on_banned_keyword ? "true" : "false";
+  document.getElementById('force_id').value = d.force_fake_on_banned_id ? "true" : "false";
+  document.getElementById('weights').value = JSON.stringify(d.weights);
+}
+
+async function saveRules() {
+  const payload = {
+    threshold_fake: parseFloat(document.getElementById('t_fake').value || 0.55),
+    threshold_suspicious: parseFloat(document.getElementById('t_susp').value || 0.30),
+    banned_keywords: document.getElementById('banned_kw').value,
+    required_keywords: document.getElementById('req_kw').value,
+    required_id_regex: document.getElementById('req_id').value.trim(),
+    banned_id_regex: document.getElementById('ban_id').value.trim(),
+    min_ocr_confidence: parseFloat(document.getElementById('min_conf').value || 0.55),
+    force_fake_on_banned_keyword: document.getElementById('force_kw').value.trim().toLowerCase() === 'true',
+    force_fake_on_banned_id: document.getElementById('force_id').value.trim().toLowerCase() === 'true',
+  };
+  const wtxt = document.getElementById('weights').value.trim();
+  if (wtxt) {
+    try { payload.weights = JSON.parse(wtxt); }
+    catch(e) {
+      document.getElementById('admin_msg').textContent = "weights JSON invalid, not saved: " + e.message;
+      return;
+    }
+  }
+  const r = await fetch('/api/rules', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(payload)
+  });
+  const d = await r.json();
+  document.getElementById('admin_msg').textContent = d.ok ? "saved ✓" : "failed";
+  loadRules();
+}
+
+async function resetRules() {
+  await fetch('/api/rules/reset', { method: 'POST' });
+  document.getElementById('admin_msg').textContent = "reset to defaults";
+  loadRules();
+}
+
+loadRules();
+</script>
+</body>
+</html>

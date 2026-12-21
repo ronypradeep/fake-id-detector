@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+venv/
+uploads/
+debug_out/
+admin_rules.json
+sample_id.jpg
+.venv/
+.env
