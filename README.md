@@ -106,5 +106,3 @@ flowchart TD
 - Run: `python app.py`
 - Open: `http://localhost:8000`
 - First run downloads EasyOCR models (~100 MB).
-
-Note: the pipeline was run locally on generated sample images only. It was not validated end-to-end on a real ID dataset, and no formal accuracy or false-positive testing was performed.
