@@ -1,0 +1,101 @@
+student_id,full_name,program,expiry,barcode
+NV-26-1045,Maya Nair,Computer Science,04/2029,26010458
+NV-26-1046,Arjun Das,Electronics,05/2029,26010465
+NV-26-1047,Leah Roy,Mathematics,06/2029,26010472
+NV-26-1048,Diya Joseph,Civil Engineering,07/2029,26010489
+NV-26-1049,Nikhil Menon,Physics,08/2029,26010496
+NV-26-1050,Sara Thomas,Computer Science,09/2029,26010502
+NV-26-1051,Adil Khan,Electronics,04/2029,26010519
+NV-26-1052,Neha Paul,Mathematics,05/2029,26010526
+NV-26-1053,Joel George,Civil Engineering,06/2029,26010533
+NV-26-1054,Riya Mathew,Physics,07/2029,26010540
+NV-26-1055,Maya Das,Computer Science,08/2029,26010557
+NV-26-1056,Arjun Roy,Electronics,09/2029,26010564
+NV-26-1057,Leah Joseph,Mathematics,04/2029,26010571
+NV-26-1058,Diya Menon,Civil Engineering,05/2029,26010588
+NV-26-1059,Nikhil Thomas,Physics,06/2029,26010595
+NV-26-1060,Sara Khan,Computer Science,07/2029,26010601
+NV-26-1061,Adil Paul,Electronics,08/2029,26010618
+NV-26-1062,Neha George,Mathematics,09/2029,26010625
+NV-26-1063,Joel Mathew,Civil Engineering,04/2029,26010632
+NV-26-1064,Riya Nair,Physics,05/2029,26010649
+NV-26-1065,Maya Roy,Computer Science,06/2029,26010656
+NV-26-1066,Arjun Joseph,Electronics,07/2029,26010663
+NV-26-1067,Leah Menon,Mathematics,08/2029,26010670
+NV-26-1068,Diya Thomas,Civil Engineering,09/2029,26010687
+NV-26-1069,Nikhil Khan,Physics,04/2029,26010694
+NV-26-1070,Sara Paul,Computer Science,05/2029,26010700
+NV-26-1071,Adil George,Electronics,06/2029,26010717
+NV-26-1072,Neha Mathew,Mathematics,07/2029,26010724
+NV-26-1073,Joel Nair,Civil Engineering,08/2029,26010731
+NV-26-1074,Riya Das,Physics,09/2029,26010748
+NV-26-1075,Maya Joseph,Computer Science,04/2029,26010755
+NV-26-1076,Arjun Menon,Electronics,05/2029,26010762
+NV-26-1077,Leah Thomas,Mathematics,06/2029,26010779
+NV-26-1078,Diya Khan,Civil Engineering,07/2029,26010786
+NV-26-1079,Nikhil Paul,Physics,08/2029,26010793
+NV-26-1080,Sara George,Computer Science,09/2029,26010809
+NV-26-1081,Adil Mathew,Electronics,04/2029,26010816
+NV-26-1082,Neha Nair,Mathematics,05/2029,26010823
+NV-26-1083,Joel Das,Civil Engineering,06/2029,26010830
+NV-26-1084,Riya Roy,Physics,07/2029,26010847
+NV-26-1085,Maya Menon,Computer Science,08/2029,26010854
+NV-26-1086,Arjun Thomas,Electronics,09/2029,26010861
+NV-26-1087,Leah Khan,Mathematics,04/2029,26010878
+NV-26-1088,Diya Paul,Civil Engineering,05/2029,26010885
+NV-26-1089,Nikhil George,Physics,06/2029,26010892
+NV-26-1090,Sara Mathew,Computer Science,07/2029,26010908
+NV-26-1091,Adil Nair,Electronics,08/2029,26010915
+NV-26-1092,Neha Das,Mathematics,09/2029,26010922
+NV-26-1093,Joel Roy,Civil Engineering,04/2029,26010939
+NV-26-1094,Riya Joseph,Physics,05/2029,26010946
+NV-26-1095,Maya Thomas,Computer Science,06/2029,26010953
+NV-26-1096,Arjun Khan,Electronics,07/2029,26010960
+NV-26-1097,Leah Paul,Mathematics,08/2029,26010977
+NV-26-1098,Diya George,Civil Engineering,09/2029,26010984
+NV-26-1099,Nikhil Mathew,Physics,04/2029,26010991
+NV-26-1100,Sara Nair,Computer Science,05/2029,26011004
+NV-26-1101,Adil Das,Electronics,06/2029,26011011
+NV-26-1102,Neha Roy,Mathematics,07/2029,26011028
+NV-26-1103,Joel Joseph,Civil Engineering,08/2029,26011035
+NV-26-1104,Riya Menon,Physics,09/2029,26011042
+NV-26-1105,Maya Khan,Computer Science,04/2029,26011059
+NV-26-1106,Arjun Paul,Electronics,05/2029,26011066
+NV-26-1107,Leah George,Mathematics,06/2029,26011073
+NV-26-1108,Diya Mathew,Civil Engineering,07/2029,26011080
+NV-26-1109,Nikhil Nair,Physics,08/2029,26011097
+NV-26-1110,Sara Das,Computer Science,09/2029,26011103
+NV-26-1111,Adil Roy,Electronics,04/2029,26011110
+NV-26-1112,Neha Joseph,Mathematics,05/2029,26011127
+NV-26-1113,Joel Menon,Civil Engineering,06/2029,26011134
+NV-26-1114,Riya Thomas,Physics,07/2029,26011141
+NV-26-1115,Maya Paul,Computer Science,08/2029,26011158
+NV-26-1116,Arjun George,Electronics,09/2029,26011165
+NV-26-1117,Leah Mathew,Mathematics,04/2029,26011172
+NV-26-1118,Diya Nair,Civil Engineering,05/2029,26011189
+NV-26-1119,Nikhil Das,Physics,06/2029,26011196
+NV-26-1120,Sara Roy,Computer Science,07/2029,26011202
+NV-26-1121,Adil Joseph,Electronics,08/2029,26011219
+NV-26-1122,Neha Menon,Mathematics,09/2029,26011226
+NV-26-1123,Joel Thomas,Civil Engineering,04/2029,26011233
+NV-26-1124,Riya Khan,Physics,05/2029,26011240
+NV-26-1125,Maya George,Computer Science,06/2029,26011257
+NV-26-1126,Arjun Mathew,Electronics,07/2029,26011264
+NV-26-1127,Leah Nair,Mathematics,08/2029,26011271
+NV-26-1128,Diya Das,Civil Engineering,09/2029,26011288
+NV-26-1129,Nikhil Roy,Physics,04/2029,26011295
+NV-26-1130,Sara Joseph,Computer Science,05/2029,26011301
+NV-26-1131,Adil Menon,Electronics,06/2029,26011318
+NV-26-1132,Neha Thomas,Mathematics,07/2029,26011325
+NV-26-1133,Joel Khan,Civil Engineering,08/2029,26011332
+NV-26-1134,Riya Paul,Physics,09/2029,26011349
+NV-26-1135,Maya Mathew,Computer Science,04/2029,26011356
+NV-26-1136,Arjun Nair,Electronics,05/2029,26011363
+NV-26-1137,Leah Das,Mathematics,06/2029,26011370
+NV-26-1138,Diya Roy,Civil Engineering,07/2029,26011387
+NV-26-1139,Nikhil Joseph,Physics,08/2029,26011394
+NV-26-1140,Sara Menon,Computer Science,09/2029,26011400
+NV-26-1141,Adil Thomas,Electronics,04/2029,26011417
+NV-26-1142,Neha Khan,Mathematics,05/2029,26011424
+NV-26-1143,Joel Paul,Civil Engineering,06/2029,26011431
+NV-26-1144,Riya George,Physics,07/2029,26011448

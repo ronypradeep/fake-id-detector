@@ -1,108 +1,63 @@
-# Fake ID Card Detector
+# CardLens
 
-Forensic ID tampering detector that classifies an ID image as Genuine, Suspicious, or Fake with reasons and admin-defined rules.
+Check a fictional Northvale University ID against 100 sample records. The first launch creates the cards in `registry` and the seven demonstration images in `samples`.
 
-## Architecture
+## If CardLens is already installed
 
-```mermaid
-flowchart TD
-    A[User uploads ID image] --> B[app.py /api/analyze]
-    B --> C[rules_store.load_rules]
-    C --> D{admin_rules.json exists}
-    D -- yes --> E[Load admin rules + merge with defaults]
-    D -- no --> F[Use built-in defaults]
-    E --> G[detector.analyze]
-    F --> G
+1. Stop the old Python server with Ctrl+C in its terminal.
+2. Extract this project to a separate folder. Keep `issued.tar.xz` beside `app.py`. CardLens opens it automatically.
+3. In VS Code, open the new folder containing `app.py`. Use the same Python interpreter as before.
+4. If you already have the 100 MySQL records, run `python app.py` and enter your password. No database changes are required. For CSV mode use `python app.py --demo`.
+5. Once the server starts, visit [CardLens](http://127.0.0.1:5050) and refresh with Ctrl+F5. Test Maya’s original `NV-26-1045.png` from the downloaded set.
 
-    G --> H[Image forensics]
-    G --> I[OCR + text analysis]
-    G --> J[Admin rule checks]
+## Why the font warning is fixed
 
-    H --> H1[ELA score + heatmap]
-    H --> H2[Noise consistency score]
-    H --> H3[Sharpness consistency score]
-    H --> H4[Long-edge detection score]
+The downloaded PNGs and the locally generated cards can use different fonts. The app keeps the original artwork in `issued.tar.xz` and prepares exact pixel copies in `issued/` on first launch. It generates local images in `registry/` using the same method as the earlier version. It never adds uploaded photos to either reference set.
 
-    I --> I1[EasyOCR readtext]
-    I --> I2[OCR confidence + size variance]
-    I --> I3[Field validity: ID pattern, DOB]
+After the barcode lookup, CardLens checks the local reference for that student. If any area falls below its threshold, it also checks the issued reference. A Genuine result requires all seven areas to pass on a single reference. When neither passes, the app shows the closest complete reference. The thresholds, student records and EAN-8 checks are unchanged. New fonts outside these two layouts may still be flagged.
 
-    J --> J1[Banned keywords]
-    J --> J2[Required keywords]
-    J --> J3[Required ID regex]
-    J --> J4[Banned ID regex]
+## Start in VS Code
 
-    H1 --> K[Weighted fusion]
-    H2 --> K
-    H3 --> K
-    H4 --> K
-    I2 --> K
-    I3 --> K
-    J1 --> K
-    J2 --> K
-    J3 --> K
-    J4 --> K
+1. Extract the ZIP and open the **CardLens** folder containing `app.py`.
+2. Select a Python 3.11 or 3.12 interpreter. For F5, install the Python and Python Debugger extensions from Microsoft.
+3. In **Terminal → New Terminal**, install dependencies once.
 
-    K --> L[Compute fake_probability]
-    L --> M{forced_fake?}
-    M -- yes --> N[Verdict = FAKE]
-    M -- no --> O{prob >= threshold_fake}
-    O -- yes --> N
-    O -- no --> P{prob >= threshold_suspicious}
-    P -- yes --> Q[Verdict = SUSPICIOUS]
-    P -- no --> R[Verdict = GENUINE]
+   ```sh
+   python -m pip install -r requirements.txt
+   ```
 
-    N --> S[Build reasons + component scores]
-    Q --> S
-    R --> S
-    S --> T[Save ELA heatmap + annotated image]
-    T --> U[Return JSON to frontend]
-    U --> V[index.html renders verdict, reasons, scores, images]
+4. In **Run and Debug**, choose **CardLens • Offline demo** and press **F5**.
+5. Open [CardLens](http://127.0.0.1:5050). Keep the server running while you use the page. Stop with **Shift+F5**.
 
-    W[Admin tab] --> X[POST /api/rules]
-    X --> Y[rules_store.save_rules]
-    Y --> Z[Write admin_rules.json]
+The offline demo reads the CSV file. To run it directly in the terminal, use `python app.py --demo`. On Windows you can use `py` in place of `python`.
+
+## Use MySQL for the first time
+
+Start MySQL Server 8. Stop any running offline demo. In Run and Debug, choose **CardLens • Set up MySQL** once, then **CardLens • Run with MySQL**. Press F5 for each step. Enter your local MySQL password when prompted. The terminal hides the characters you type.
+
+You can also do these steps in the terminal.
+
+```sh
+python database.py
+python app.py
 ```
 
-## How it works
+Defaults are root on 127.0.0.1, port 3306. Set MYSQL_USER, MYSQL_HOST or MYSQL_PORT to change them. The setup script runs `students.sql` and verifies the registry against `students.csv`. Use a fresh demo schema. Setup needs privileges to create the database and table, insert records and read them. The running app only needs read access.
 
-1. Admin rules are loaded from `admin_rules.json`; if missing, built-in defaults apply.
-2. Uploaded ID image is stored and sent through the analysis pipeline.
-3. Image forensics run: Error Level Analysis, noise consistency, sharpness consistency, and long-edge detection.
-4. OCR (EasyOCR) extracts text; OCR confidence, text size consistency, and field validity are checked.
-5. Admin rules are applied: banned keywords, required keywords, required/banned ID regex, thresholds.
-6. Signal scores are weighted and fused into a fake probability.
-7. Verdict is assigned (Genuine/Suspicious/Fake), with a forced-FAKE override for banned keyword or ID matches.
-8. Results return with reasons, per-signal scores, ELA heatmap, annotated image, and extracted OCR text.
+## Try the samples
 
-## Deliverables
+| Image | Expected result | What to check |
+| --- | --- | --- |
+| leah.png, maya.png, arjun.png | Genuine | All seven areas match. |
+| altered.png | Fake | The portrait differs. |
+| swapped.png | Fake | Maya's barcode appears on Leah's card. |
+| blurred.png | Suspicious | The barcode cannot be read reliably. |
+| unregistered.png | Suspicious | The barcode has no matching record. |
 
-- `app.py` — FastAPI server, routes, static image serving.
-- `detector.py` — image forensics, OCR, fusion, verdict logic.
-- `rules_store.py` — default rules, load/save, validation and clamping.
-- `index.html` — single-page frontend with Scan and Admin tabs.
-- `requirements.txt` — Python dependencies.
-- `mksample.py` — optional generator for a test ID image.
-- `admin_rules.json` — created at runtime when admin saves rules.
-- `uploads/` and `debug_out/` — created at runtime for input and generated artifacts.
+Select **Browse files** or **Use camera**. For tilted photos, choose **Align photo** and move the four dots to the card corners. Expand **Compare with registry** to see which areas differ.
 
-## Limitations
+## Checks and limits
 
-- Heuristic prototype, not certified forgery detection.
-- Does not verify identity against any database.
-- Does not template-match against an official card design.
-- Does not detect physical forgeries photographed cleanly.
-- Does not detect AI-generated cards.
-- No physical security features checked (hologram, UV, microprint).
-- Weights and thresholds are hand-tuned, not learned.
-- Not tested on a labeled dataset; no accuracy metrics produced.
-- EasyOCR model download happens on first run.
+The detector reads an EAN-8 barcode and checks its final digit. It uses the barcode to find a record and compares seven regions with the corresponding PNG using normalized cross-correlation. Run `python test_cards.py` for the offline tests. To recreate every demo image, run `python generate.py`. Keep unrelated photos outside the generated folders.
 
-## Setup
-
-- Python 3.9 or higher.
-- No environment variables required.
-- Install: `pip install -r requirements.txt`
-- Run: `python app.py`
-- Open: `http://localhost:8000`
-- First run downloads EasyOCR models (~100 MB).
+Use fictional data only. A copied card can match. Glare and blur can cause errors. The scores measure visual similarity. The app does not verify the issuer, the person holding the card or the current validity of the expiry date. Review real access decisions with the issuer.

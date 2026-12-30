@@ -1,86 +1,96 @@
-# main app - serves the html and the api
+import argparse
+import json
+import math
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit
 
-from fastapi import FastAPI, UploadFile, File, Body
-from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
-import os, uuid
-import cv2
+from PIL import Image
 
-from detector import analyze
-from rules_store import load_rules, save_rules, DEFAULTS
-
-app = FastAPI(title="Fake ID Detector")
-
-UPLOAD_DIR = "uploads"
-DEBUG_DIR = "debug_out"
-os.makedirs(UPLOAD_DIR, exist_ok=True)
-os.makedirs(DEBUG_DIR, exist_ok=True)
-
-# serve generated images so frontend can show them
-app.mount("/debug", StaticFiles(directory=DEBUG_DIR), name="debug")
+import database
+from database import ROOT
+from detector import detect
+from generate import build_if_needed
 
 
-@app.get("/", response_class=HTMLResponse)
-def index():
-    with open("index.html") as f:
-        return f.read()
+MAX_BYTES = 10 * 1024 * 1024
+ADDRESS = ("127.0.0.1", 5050)
 
 
-@app.get("/api/rules")
-def get_rules():
-    return load_rules()
+def public_files():
+    files = {"/", "/index.html", "/app.js", "/style.css", "/align.js"}
+    for folder in ("samples", "registry", "issued"):
+        for path in (ROOT / folder).glob("*.png"):
+            files.add(f"/{folder}/{path.name}")
+    return files
 
 
-@app.post("/api/rules")
-def post_rules(payload: dict = Body(...)):
-    # admin submits new rules
-    saved = save_rules(payload)
-    return {"ok": True, "rules": saved}
+def crop_size(headers):
+    if "X-Width" not in headers and "X-Height" not in headers:
+        return None
+
+    width = float(headers.get("X-Width", 0))
+    height = float(headers.get("X-Height", 0))
+    if not all(math.isfinite(value) and value > 0 for value in (width, height)):
+        raise ValueError("Invalid crop dimensions")
+    return width, height
 
 
-@app.post("/api/rules/reset")
-def reset_rules():
-    if os.path.exists("admin_rules.json"):
-        os.remove("admin_rules.json")
-    return {"ok": True, "rules": DEFAULTS}
+class CardHandler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=str(ROOT), **kwargs)
+
+    def send_head(self):
+        if urlsplit(self.path).path not in self.server.files:
+            self.send_error(404)
+            return None
+        return super().send_head()
+
+    def do_POST(self):
+        if self.path != "/check":
+            return self.send_error(404)
+
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            if not 0 < length <= MAX_BYTES:
+                return self.send_error(413)
+
+            image = self.rfile.read(length)
+            report = detect(image, crop_size(self.headers), self.server.find_student)
+        except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+            return self.send_error(400, "Invalid image")
+        except Exception as error:
+            self.log_error("Registry error: %s", type(error).__name__)
+            return self.send_error(503, "Registry unavailable")
+
+        body = json.dumps(report).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
 
 
-@app.post("/api/analyze")
-async def api_analyze(file: UploadFile = File(...)):
-    rules = load_rules()
+def serve(demo=False):
+    if demo:
+        find_student = database.demo_students().get
+        print("Using the offline student registry.")
+    else:
+        database.start()
+        find_student = database.lookup
 
-    ext = os.path.splitext(file.filename)[1] or ".jpg"
-    uid = uuid.uuid4().hex[:8]
-    path = os.path.join(UPLOAD_DIR, f"{uid}{ext}")
-    with open(path, "wb") as f:
-        f.write(await file.read())
-
-    result, im, heat = analyze(path, rules)
-    if result is None:
-        return JSONResponse({"error": "could not read image"}, status_code=400)
-
-    # save heatmap + annotated
-    ela_path = os.path.join(DEBUG_DIR, f"ela_{uid}.jpg")
-    cv2.imwrite(ela_path, heat)
-
-    # annotated
-    h, w = im.shape[:2]
-    canvas = im.copy()
-    cmap = {"GENUINE": (0, 200, 0), "SUSPICIOUS": (0, 150, 255), "FAKE": (0, 0, 255)}
-    cv2.rectangle(canvas, (0, 0), (w, 50), cmap[result["verdict"]], -1)
-    cv2.putText(canvas, f"{result['verdict']}  ({result['fake_probability']*100:.0f}% fake)",
-                (12, 34), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (255, 255, 255), 2)
-    ann_path = os.path.join(DEBUG_DIR, f"annotated_{uid}.jpg")
-    cv2.imwrite(ann_path, canvas)
-
-    result["images"] = {
-        "original": f"/debug/{os.path.basename(ann_path)}",
-        "ela": f"/debug/{os.path.basename(ela_path)}",
-    }
-    result["file"] = file.filename
-    return result
+    build_if_needed()
+    with ThreadingHTTPServer(ADDRESS, CardHandler) as server:
+        server.files = public_files()
+        server.find_student = find_student
+        print(f"CardLens is running at http://{ADDRESS[0]}:{ADDRESS[1]}", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
 
 
 if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--demo", action="store_true")
+    serve(parser.parse_args().demo)
