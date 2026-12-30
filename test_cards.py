@@ -97,6 +97,17 @@ class CardTests(unittest.TestCase):
         report = self.check_image(SAMPLES / "altered.png")
         self.assertIn("Portrait differs from the registered card.", report["reasons"])
 
+    def test_changed_names(self):
+        examples = Path(__file__).resolve().parent / "examples"
+        for suffix in ("1045", "1046", "1047"):
+            student_id = f"NV-26-{suffix}"
+            with self.subTest(student=student_id):
+                result = self.check_image(examples / f"NameTest-{student_id}.png")
+                self.assertEqual(result["sid"], student_id)
+                self.assertEqual(result["verdict"], "Fake")
+                fields = [result["zones"][i].label for i in result["weak"]]
+                self.assertEqual(fields, ["Name"])
+
     def test_barcode(self):
         for code in self.students:
             self.assertEqual(parse_bits(encode(code)), code)
