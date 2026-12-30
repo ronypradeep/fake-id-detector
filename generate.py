@@ -13,6 +13,7 @@ ISSUED = ROOT / "issued"
 REGISTRY = ROOT / "registry"
 SAMPLES = ROOT / "samples"
 PORTRAITS = ROOT / "portraits"
+PORTRAIT_BOX = (38, 133, 271, 423)
 SAMPLE_CODES = {"maya": "26010458", "arjun": "26010465", "leah": "26010472"}
 SAMPLE_NAMES = [*SAMPLE_CODES, "blurred", "altered", "swapped", "unregistered"]
 
@@ -42,10 +43,18 @@ def draw_barcode(card, code):
             draw.rectangle((left, 378, left + 5, 440), "black")
 
 
-def draw_portrait(card, index):
+def draw_portrait(card, index, student_id=None):
     if index < 3:
-        with Image.open(PORTRAITS / f"{index}.png") as portrait:
-            card.paste(portrait, (38, 133))
+        path = PORTRAITS / f"{index}.png"
+        if path.is_file():
+            with Image.open(path) as portrait:
+                card.paste(portrait, PORTRAIT_BOX[:2])
+            return
+
+        if student_id is None:
+            student_id = tuple(demo_students().values())[index]["student_id"]
+        with Image.open(ISSUED / f"{student_id}.png") as issued_card:
+            card.paste(issued_card.crop(PORTRAIT_BOX), PORTRAIT_BOX[:2])
         return
 
     draw = ImageDraw.Draw(card)
@@ -85,7 +94,7 @@ def make_card(student, index):
     label(draw, 308, 322, student["student_id"], 29)
     label(draw, 610, 296, "VALID UNTIL", 15)
     label(draw, 610, 322, student["expiry"], 25)
-    draw_portrait(card, index)
+    draw_portrait(card, index, student["student_id"])
     draw_barcode(card, student["barcode"])
     return card
 
@@ -98,7 +107,7 @@ def create_samples(students):
     with Image.open(SAMPLES / "leah.png") as original:
         original.filter(ImageFilter.GaussianBlur(6)).save(SAMPLES / "blurred.png")
         altered = original.copy()
-        draw_portrait(altered, 0)
+        draw_portrait(altered, 0, students[SAMPLE_CODES["maya"]]["student_id"])
         altered.save(SAMPLES / "altered.png")
 
         swapped = original.copy()
